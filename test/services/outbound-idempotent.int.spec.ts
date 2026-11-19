@@ -352,7 +352,7 @@ describe('Outbound idempotent agent send - integration', () => {
     });
 
     // Still part of the conversation history after a reload.
-    const thread = await messageService.getConversationMessages(
+    const { items: thread } = await messageService.getConversationMessages(
       conversation.id,
     );
     expect(thread).toHaveLength(1);
@@ -470,7 +470,8 @@ describe('Outbound idempotent agent send - integration', () => {
     });
 
     // History renders it through the private attachments endpoint.
-    const [view] = await messageService.getConversationMessages(conversation.id);
+    const { items } = await messageService.getConversationMessages(conversation.id);
+    const [view] = items;
     expect(view.msg).toMatchObject({
       type: 'document',
       filename: 'Cotización final.pdf',

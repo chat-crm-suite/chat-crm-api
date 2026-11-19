@@ -306,11 +306,46 @@ export class MessageRepository {
     });
   }
 
-  findConversationMessages(conversationId: string): Promise<Message[]> {
-    return this.messages.find({
-      where: { conversationId },
-      order: { createdAt: 'DESC' },
-    });
+  /**
+   * One page of a conversation thread, newest first.
+   *
+   * Keyset on `(created_at, id)`: the cursor is the oldest message the client
+   * already has, so paging never pays for `OFFSET` and never skips or repeats
+   * a row. The cursor's `created_at` is read as a string because a JS `Date`
+   * bound would truncate `datetime(6)` to milliseconds, and a page boundary
+   * that lands inside one millisecond would drop the rest of that burst.
+   */
+  async findConversationMessagesPage(
+    conversationId: string,
+    beforeId: string | undefined,
+    limit: number,
+  ): Promise<Message[]> {
+    const qb = this.messages
+      .createQueryBuilder('m')
+      .where('m.conversation_id = :conversationId', { conversationId })
+      .orderBy('m.created_at', 'DESC')
+      .addOrderBy('m.id', 'DESC')
+      .take(limit);
+
+    if (beforeId) {
+      const cursor = await this.messages
+        .createQueryBuilder('c')
+        .select('CAST(c.created_at AS CHAR)', 'at')
+        .where('c.id = :beforeId', { beforeId })
+        .andWhere('c.conversation_id = :conversationId', { conversationId })
+        .getRawOne<{ at: string }>();
+
+      // Unknown cursor (stale id, other conversation): fall back to page one
+      // instead of answering an empty thread the client cannot recover from.
+      if (cursor) {
+        qb.andWhere(
+          '(m.created_at < :at OR (m.created_at = :at AND m.id < :beforeId))',
+          { at: cursor.at, beforeId },
+        );
+      }
+    }
+
+    return qb.getMany();
   }
 
   findAttachmentsByMessageIds(

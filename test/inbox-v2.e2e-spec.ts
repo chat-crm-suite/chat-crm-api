@@ -30,7 +30,7 @@ import {
   ConversationAssignmentEntrySchema,
   ConversationLifecycleResultSchema,
   ConversationListItemSchema,
-  ConversationMessageSchema,
+  ConversationMessagesPageSchema,
   ConversationSocketEvent,
   StartConversationResultSchema,
   SyncTemplatesResultSchema,
@@ -1113,9 +1113,9 @@ describe('Inbox v2 (e2e, sqlite)', () => {
         },
       });
 
-      const thread = ConversationMessageSchema.array().parse(
+      const thread = ConversationMessagesPageSchema.parse(
         (await call(agent, 'get', `/conversations/${conversation.id}/messages`).expect(200)).body,
-      );
+      ).items;
       expect(thread.find((item) => item.id === messageId)?.msg).toMatchObject({
         type: 'template',
         templateId: image.id,
@@ -1216,9 +1216,9 @@ describe('Inbox v2 (e2e, sqlite)', () => {
         },
       });
 
-      const thread = ConversationMessageSchema.array().parse(
+      const thread = ConversationMessagesPageSchema.parse(
         (await call(agent, 'get', `/conversations/${conversation.id}/messages`).expect(200)).body,
-      );
+      ).items;
       expect(thread.find((item) => item.id === messageId)?.msg).toMatchObject({
         type: 'template',
         body: 'Recetas de verano',

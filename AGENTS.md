@@ -14,6 +14,10 @@ Default five-label vocabulary. See `docs/agents/triage-labels.md`.
 
 Single-context. See `docs/agents/domain.md`.
 
+### Dev fake data
+
+Local-only `./seed` command, run from the workspace root (`.local/seed`, not committed). Scenarios: `../docs/dev-seed.md`.
+
 ### Skill tooling
 
 Skills are local, not committed: `skills-lock.json` pins them (like `package.json` + lockfile). Fresh clone: `pnpm skills:setup` — restores `.agents/skills` from the lock and copies them into `.claude/skills` for Claude Code. `.agents/` and `.claude/` are gitignored.

@@ -32,3 +32,22 @@ if (existsSync(envPath)) {
     process.env[key] = value;
   }
 }
+
+/**
+ * Inside the dev stack the infra answers to its compose service names; on the
+ * host those names do not resolve. Only the compose hosts are rewritten, so a
+ * real remote DB/Redis host in `.env` is left untouched.
+ */
+const inContainer =
+  existsSync('/.dockerenv') || existsSync('/run/.containerenv');
+
+if (!inContainer) {
+  const localHosts: Record<string, string> = {
+    mysql: '127.0.0.1',
+    redis: '127.0.0.1',
+  };
+  for (const key of ['DB_HOST', 'REDIS_HOST']) {
+    const host = process.env[key];
+    if (host && localHosts[host]) process.env[key] = localHosts[host];
+  }
+}

@@ -3,10 +3,9 @@
 
 import { ForbiddenException } from '@nestjs/common';
 import { PinoLogger } from 'nestjs-pino';
-import { DataSource, DataSourceOptions, EntityTarget } from 'typeorm';
+import { DataSource, DataSourceOptions } from 'typeorm';
 
 import type { MemberRole } from '@contracts';
-import * as Entities from '@entities';
 import { Channel } from '../../channels/entities/channel.entity';
 import { CompanyMember } from '../../company-members/entities/company-member.entity';
 import { Company } from '../../company/entities/company.entity';
@@ -16,15 +15,16 @@ import { Conversation } from '../entities/conversation.entity';
 import { Customer } from '../../customers/entities/customer.entity';
 import { User } from '../../users/entities/user.entity';
 import {
-  getTestConfig,
-  truncateAllTables,
+  clearSQLiteTables,
+  getSQLiteEntities,
+  getTestSQLiteConfig,
 } from '@helpers/test-database.helper';
 import {
   ConversationAccessService,
   type ConversationSocketIdentity,
 } from './conversation-access.service';
 
-const entities = Object.values(Entities) as EntityTarget<unknown>[];
+const entities = getSQLiteEntities();
 
 jest.setTimeout(180_000);
 
@@ -47,7 +47,9 @@ describe('ConversationAccessService (T6)', () => {
   let seq = 0;
 
   beforeAll(async () => {
-    dataSource = new DataSource(getTestConfig(entities) as DataSourceOptions);
+    dataSource = new DataSource(
+      getTestSQLiteConfig(entities) as DataSourceOptions,
+    );
     await dataSource.initialize();
     access = new ConversationAccessService(
       dataSource,
@@ -61,7 +63,7 @@ describe('ConversationAccessService (T6)', () => {
   });
 
   beforeEach(async () => {
-    await truncateAllTables(dataSource);
+    await clearSQLiteTables(dataSource);
     seq = 0;
   });
 

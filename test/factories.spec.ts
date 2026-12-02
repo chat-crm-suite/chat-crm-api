@@ -3,9 +3,8 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { getDataSourceToken, TypeOrmModule } from '@nestjs/typeorm';
-import { DataSource, EntityTarget, QueryRunner } from 'typeorm';
+import { DataSource, QueryRunner } from 'typeorm';
 
-import * as Entities from '@entities';
 import {
   AnalysisFactory,
   ChannelFactory,
@@ -17,9 +16,12 @@ import {
   SentimentResultFactory,
   UserFactory,
 } from '@factories';
-import { getTestConfig } from './helpers/test-database.helper';
+import {
+  getSQLiteEntities,
+  getTestSQLiteConfig,
+} from './helpers/test-database.helper';
 
-const entities = Object.values(Entities) as EntityTarget<unknown>[];
+const entities = getSQLiteEntities();
 
 jest.setTimeout(120_000);
 
@@ -32,7 +34,7 @@ describe('Entity Factories Integration Tests', () => {
     module = await Test.createTestingModule({
       imports: [
         TypeOrmModule.forRoot(
-          getTestConfig(entities, { logging: ['error'] }),
+          getTestSQLiteConfig(entities),
         ),
       ],
     }).compile();

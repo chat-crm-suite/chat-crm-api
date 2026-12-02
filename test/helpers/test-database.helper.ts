@@ -54,7 +54,10 @@ export const truncateAllTables = async (
   await dataSource.query('SET FOREIGN_KEY_CHECKS = 0');
   try {
     for (const table of tables) {
-      await dataSource.query(`TRUNCATE TABLE \`${table}\``);
+      // DELETE, not TRUNCATE: TRUNCATE drops and recreates the InnoDB
+      // tablespace (~100 ms/table), which dominates the suite runtime.
+      // AUTO_INCREMENT is not reset; no suite depends on it.
+      await dataSource.query(`DELETE FROM \`${table}\``);
     }
   } finally {
     await dataSource.query('SET FOREIGN_KEY_CHECKS = 1');

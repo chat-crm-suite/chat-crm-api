@@ -2,11 +2,10 @@
 // Copyright (c) 2026 Jerremi Aron Chancan Labajos <chancanjeremiaron@gmail.com>
 
 import { PinoLogger } from 'nestjs-pino';
-import { DataSource, DataSourceOptions, EntityTarget, IsNull } from 'typeorm';
+import { DataSource, DataSourceOptions, IsNull } from 'typeorm';
 
 import type { MemberRole } from '@contracts';
 import { ConversationSocketEvent, type NotificationEvent } from '@contracts';
-import * as Entities from '@entities';
 import { Channel } from '../../channels/entities/channel.entity';
 import { CompanyMember } from '../../company-members/entities/company-member.entity';
 import { CompanySettings } from '../../company/entities/company-settings.entity';
@@ -16,8 +15,9 @@ import type { MessageService } from '../../message/message.service';
 import { User } from '../../users/entities/user.entity';
 import { inlineNotifications } from '@helpers/inline-notifications';
 import {
-  getTestConfig,
-  truncateAllTables,
+  clearSQLiteTables,
+  getSQLiteEntities,
+  getTestSQLiteConfig,
 } from '@helpers/test-database.helper';
 import { ConversationAssignmentNotifier } from '../assignment/conversation-assignment.notifier';
 import { ConversationAssignmentService } from '../assignment/conversation-assignment.service';
@@ -30,7 +30,7 @@ import type { ConversationGateway } from '../gateways/conversation.gateway';
 import { ConversationAccessService } from './conversation-access.service';
 import { ConversationFanoutService } from './conversation-fanout.service';
 
-const entities = Object.values(Entities) as EntityTarget<unknown>[];
+const entities = getSQLiteEntities();
 
 jest.setTimeout(180_000);
 
@@ -60,7 +60,9 @@ describe('Realtime fanout (T6)', () => {
   let seq = 0;
 
   beforeAll(async () => {
-    dataSource = new DataSource(getTestConfig(entities) as DataSourceOptions);
+    dataSource = new DataSource(
+      getTestSQLiteConfig(entities) as DataSourceOptions,
+    );
     await dataSource.initialize();
 
     const assignment = new ConversationAssignmentService(dataSource, logger);
@@ -114,7 +116,7 @@ describe('Realtime fanout (T6)', () => {
   });
 
   beforeEach(async () => {
-    await truncateAllTables(dataSource);
+    await clearSQLiteTables(dataSource);
     events = [];
     seq = 0;
   });

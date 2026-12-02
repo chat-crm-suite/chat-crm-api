@@ -39,6 +39,8 @@
     "skills:sync": "node ./scripts/sync-claude-skills.mjs",
     "lint": "eslint \"{src,apps,libs,test,scripts}/**/*.ts\" data-source.ts --fix",
     "test": "jest",
+    "test:db": "jest --config jest.db.config.cjs",
+    "test:all": "pnpm test && pnpm test:db",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",

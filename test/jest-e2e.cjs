@@ -14,8 +14,11 @@ module.exports = {
   testRegex: '.e2e-spec.ts$',
   setupFiles: ['<rootDir>/setup-env.ts'],
   maxWorkers: 1,
+  // A failing suite can skip its afterAll and leave Redis/MySQL handles open;
+  // without this Jest waits forever after the tests finish.
+  forceExit: true,
   transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+    '^.+\\.(t|j)s$': ['ts-jest', { diagnostics: false }],
   },
   moduleNameMapper: {
     '^src/(.*)$': '<rootDir>/../src/$1',

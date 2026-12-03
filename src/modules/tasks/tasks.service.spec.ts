@@ -15,8 +15,11 @@ import {
 import { TaskSchema, WorkQueueResponseSchema } from '../../contracts/index';
 import type { CompanyMember } from '../company-members/entities/company-member.entity';
 import { ConversationAssignmentService } from '../conversations/assignment/conversation-assignment.service';
+import { ConversationAssignment } from '../conversations/entities/conversation-assignment.entity';
+import { Conversation } from '../conversations/entities/conversation.entity';
 import { Notification } from '../notifications/entities/notification.entity';
 import { Task } from './entities/task.entity';
+import { TaskTicketsService } from './task-tickets.service';
 import { TasksService, type TaskActor } from './tasks.service';
 import { WorkQueueCache } from './work-queue.cache';
 import { WorkQueueService } from './work-queue.service';
@@ -30,6 +33,7 @@ describe('TasksService + WorkQueueService', () => {
   let dataSource: DataSource;
   let seed: ReturnType<typeof inboxSeed>;
   let tasks: TasksService;
+  let tickets: TaskTicketsService;
   let workQueue: WorkQueueService;
   const redis = new MemoryRedis();
   const emits: { rooms: string[]; event: string; payload: unknown }[] = [];
@@ -53,6 +57,7 @@ describe('TasksService + WorkQueueService', () => {
       logger as never,
       inlineNotifications(dataSource, null, logger as never).dispatcher,
     );
+    tickets = new TaskTicketsService(dataSource, tasks, logger as never);
     workQueue = new WorkQueueService(
       dataSource,
       tasks,
@@ -208,5 +213,130 @@ describe('TasksService + WorkQueueService', () => {
     const fresh = await workQueue.get(actor(agent), { scope: 'mine' });
     expect(fresh.counts).toMatchObject({ unassigned: 2, tasksOpen: 1 });
     expect(fresh.signals.filter((signal) => signal.kind === 'unassigned')).toHaveLength(2);
+  });
+
+  it('keeps one ticket per chat attention: assigned, transferred and resolved', async () => {
+    const company = await seed.company();
+    const ana = await seed.member(company, 'agent', 'Ana');
+    const luis = await seed.member(company, 'agent', 'Luis');
+    const { conversation, customer } = await seed.conversation(company, { assignee: ana });
+
+    await tickets.sync({ reason: 'assigned', conversationId: conversation.id });
+    let rows = await dataSource.getRepository(Task).find({ order: { createdAt: 'ASC' } });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      origin: 'ticket',
+      status: 'open',
+      assigneeMemberId: ana.id,
+      conversationId: conversation.id,
+      customerId: customer.id,
+      title: `Atención a ${customer.displayName}`,
+    });
+
+    // Transfer: Ana's ticket closes as transferred and Luis gets a new one.
+    await dataSource
+      .getRepository(ConversationAssignment)
+      .update({ conversationId: conversation.id, memberId: ana.id }, { unassignedAt: new Date() });
+    await dataSource.getRepository(ConversationAssignment).save(
+      dataSource.getRepository(ConversationAssignment).create({
+        conversationId: conversation.id,
+        memberId: luis.id,
+        reason: 'transfer',
+        assignedAt: new Date(),
+      }),
+    );
+    await dataSource
+      .getRepository(Conversation)
+      .update({ id: conversation.id }, { assignedMemberId: luis.id });
+
+    await tickets.sync({ reason: 'transferred', conversationId: conversation.id });
+    rows = await dataSource.getRepository(Task).find({ order: { createdAt: 'ASC' } });
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({
+      status: 'transferred',
+      assigneeMemberId: ana.id,
+    });
+    expect(rows[0].resolution).toContain('Transferida a');
+    expect(rows[1]).toMatchObject({ status: 'open', assigneeMemberId: luis.id });
+
+    // Resolve: the active ticket closes with the chat note.
+    await dataSource
+      .getRepository(ConversationAssignment)
+      .update({ conversationId: conversation.id, memberId: luis.id }, { unassignedAt: new Date() });
+    await dataSource
+      .getRepository(Conversation)
+      .update({ id: conversation.id }, { status: 'closed', assignedMemberId: null });
+
+    await tickets.sync({
+      reason: 'resolved',
+      conversationId: conversation.id,
+      note: 'Cliente atendido',
+      actorMemberId: luis.id,
+    });
+    rows = await dataSource.getRepository(Task).find({ order: { createdAt: 'ASC' } });
+    expect(rows[1]).toMatchObject({
+      status: 'done',
+      resolution: 'Cliente atendido',
+      completedByMemberId: luis.id,
+    });
+  });
+
+  it('cancels the ticket when the chat is released and pages the table', async () => {
+    const company = await seed.company();
+    const ana = await seed.member(company, 'agent', 'Ana');
+    const supervisor = await seed.member(company, 'supervisor');
+    const { conversation } = await seed.conversation(company, { assignee: ana });
+
+    await tickets.sync({ reason: 'assigned', conversationId: conversation.id });
+    await dataSource
+      .getRepository(ConversationAssignment)
+      .update({ conversationId: conversation.id }, { unassignedAt: new Date() });
+    await dataSource
+      .getRepository(Conversation)
+      .update({ id: conversation.id }, { assignedMemberId: null });
+    await tickets.sync({ reason: 'released', conversationId: conversation.id });
+
+    const cancelled = await dataSource.getRepository(Task).findOneByOrFail({
+      conversationId: conversation.id,
+    });
+    expect(cancelled).toMatchObject({
+      status: 'cancelled',
+      resolution: 'Liberado sin resolver',
+    });
+
+    const first = await tasks.create(actor(ana), { title: 'Llamar a Rosa', priority: 'high' });
+    await tasks.create(actor(ana), { title: 'Enviar factura', priority: 'low' });
+    await tasks.create(actor(supervisor), {
+      title: 'Revisar caja',
+      priority: 'urgent',
+      assigneeMemberId: supervisor.id,
+    });
+
+    const page = await tasks.table(actor(ana), {
+      scope: 'mine',
+      status: ['open'],
+      page: 1,
+      perPage: 10,
+      sort: [{ id: 'title', desc: false }],
+    });
+    expect(page.items.map((task) => task.title)).toEqual([
+      'Enviar factura',
+      'Llamar a Rosa',
+    ]);
+    expect(page.meta.totalItems).toBe(2);
+
+    const filtered = await tasks.table(actor(ana), {
+      scope: 'mine',
+      status: ['open'],
+      priority: ['high'],
+      page: 1,
+      perPage: 10,
+      sort: [],
+    });
+    expect(filtered.items.map((task) => task.id)).toEqual([first.id]);
+
+    await expect(
+      tasks.table(actor(ana), { scope: 'all', page: 1, perPage: 10, sort: [] }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

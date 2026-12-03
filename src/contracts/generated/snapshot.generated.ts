@@ -13046,6 +13046,954 @@ export const CONTRACTS_SNAPSHOT: unknown = {
         },
         "kind": "schema"
       },
+      "ConversationMessagesPageSchema": {
+        "jsonSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "clientMessageId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "conversationId": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "msg": {
+                    "oneOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "text",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "text",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "caption": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "media": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "attachmentId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "durationMs": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "height": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "mimeType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sizeBytes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "enum": [
+                                  "pending",
+                                  "ready",
+                                  "failed"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "width": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "attachmentId",
+                              "durationMs",
+                              "height",
+                              "mimeType",
+                              "sizeBytes",
+                              "status",
+                              "url",
+                              "width"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "image",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "caption",
+                          "media",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "caption": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "media": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "attachmentId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "durationMs": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "height": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "mimeType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sizeBytes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "enum": [
+                                  "pending",
+                                  "ready",
+                                  "failed"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "width": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "attachmentId",
+                              "durationMs",
+                              "height",
+                              "mimeType",
+                              "sizeBytes",
+                              "status",
+                              "url",
+                              "width"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "video",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "caption",
+                          "media",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "media": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "attachmentId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "durationMs": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "height": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "mimeType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sizeBytes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "enum": [
+                                  "pending",
+                                  "ready",
+                                  "failed"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "width": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "attachmentId",
+                              "durationMs",
+                              "height",
+                              "mimeType",
+                              "sizeBytes",
+                              "status",
+                              "url",
+                              "width"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "audio",
+                            "type": "string"
+                          },
+                          "voice": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "media",
+                          "type",
+                          "voice"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "caption": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "filename": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "media": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "attachmentId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "durationMs": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "height": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "mimeType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sizeBytes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "enum": [
+                                  "pending",
+                                  "ready",
+                                  "failed"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "width": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "attachmentId",
+                              "durationMs",
+                              "height",
+                              "mimeType",
+                              "sizeBytes",
+                              "status",
+                              "url",
+                              "width"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "document",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "caption",
+                          "filename",
+                          "media",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "media": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "attachmentId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "durationMs": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "height": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "mimeType": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "sizeBytes": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "status": {
+                                "enum": [
+                                  "pending",
+                                  "ready",
+                                  "failed"
+                                ],
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "width": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "attachmentId",
+                              "durationMs",
+                              "height",
+                              "mimeType",
+                              "sizeBytes",
+                              "status",
+                              "url",
+                              "width"
+                            ],
+                            "type": "object"
+                          },
+                          "type": {
+                            "const": "sticker",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "media",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "body": {
+                            "type": "string"
+                          },
+                          "buttons": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "phoneNumber": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "enum": [
+                                    "quick_reply",
+                                    "url",
+                                    "phone_number",
+                                    "copy_code",
+                                    "other"
+                                  ],
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "text",
+                                "type"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "cards": {
+                            "items": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "body": {
+                                  "type": "string"
+                                },
+                                "buttons": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "phoneNumber": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "type": {
+                                        "enum": [
+                                          "quick_reply",
+                                          "url",
+                                          "phone_number",
+                                          "copy_code",
+                                          "other"
+                                        ],
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "text",
+                                      "type"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "header": {
+                                  "anyOf": [
+                                    {
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "filename": {
+                                          "type": [
+                                            "string",
+                                            "null"
+                                          ]
+                                        },
+                                        "kind": {
+                                          "const": "media",
+                                          "type": "string"
+                                        },
+                                        "media": {
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "attachmentId": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "durationMs": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            },
+                                            "height": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            },
+                                            "mimeType": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "sizeBytes": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            },
+                                            "status": {
+                                              "enum": [
+                                                "pending",
+                                                "ready",
+                                                "failed"
+                                              ],
+                                              "type": "string"
+                                            },
+                                            "url": {
+                                              "type": [
+                                                "string",
+                                                "null"
+                                              ]
+                                            },
+                                            "width": {
+                                              "type": [
+                                                "number",
+                                                "null"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "attachmentId",
+                                            "durationMs",
+                                            "height",
+                                            "mimeType",
+                                            "sizeBytes",
+                                            "status",
+                                            "url",
+                                            "width"
+                                          ],
+                                          "type": "object"
+                                        },
+                                        "mediaType": {
+                                          "enum": [
+                                            "image",
+                                            "video",
+                                            "document"
+                                          ],
+                                          "type": "string"
+                                        }
+                                      },
+                                      "required": [
+                                        "filename",
+                                        "kind",
+                                        "media",
+                                        "mediaType"
+                                      ],
+                                      "type": "object"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "body",
+                                "buttons",
+                                "header"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "footer": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "header": {
+                            "anyOf": [
+                              {
+                                "oneOf": [
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "kind": {
+                                        "const": "text",
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "text"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "filename": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "kind": {
+                                        "const": "media",
+                                        "type": "string"
+                                      },
+                                      "media": {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "attachmentId": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "durationMs": {
+                                            "type": [
+                                              "number",
+                                              "null"
+                                            ]
+                                          },
+                                          "height": {
+                                            "type": [
+                                              "number",
+                                              "null"
+                                            ]
+                                          },
+                                          "mimeType": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "sizeBytes": {
+                                            "type": [
+                                              "number",
+                                              "null"
+                                            ]
+                                          },
+                                          "status": {
+                                            "enum": [
+                                              "pending",
+                                              "ready",
+                                              "failed"
+                                            ],
+                                            "type": "string"
+                                          },
+                                          "url": {
+                                            "type": [
+                                              "string",
+                                              "null"
+                                            ]
+                                          },
+                                          "width": {
+                                            "type": [
+                                              "number",
+                                              "null"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "attachmentId",
+                                          "durationMs",
+                                          "height",
+                                          "mimeType",
+                                          "sizeBytes",
+                                          "status",
+                                          "url",
+                                          "width"
+                                        ],
+                                        "type": "object"
+                                      },
+                                      "mediaType": {
+                                        "enum": [
+                                          "image",
+                                          "video",
+                                          "document"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "filename",
+                                      "kind",
+                                      "media",
+                                      "mediaType"
+                                    ],
+                                    "type": "object"
+                                  }
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "language": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "templateId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "const": "template",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "body",
+                          "buttons",
+                          "cards",
+                          "footer",
+                          "header",
+                          "language",
+                          "name",
+                          "templateId",
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "originalType": {
+                            "enum": [
+                              "text",
+                              "image",
+                              "audio",
+                              "video",
+                              "document",
+                              "sticker",
+                              "location",
+                              "contact",
+                              "template",
+                              "interactive",
+                              "reaction"
+                            ],
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "const": "unsupported",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "originalType",
+                          "text",
+                          "type"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "sender": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "type": {
+                        "enum": [
+                          "customer",
+                          "member",
+                          "system",
+                          "bot"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "type"
+                    ],
+                    "type": "object"
+                  },
+                  "status": {
+                    "enum": [
+                      "pending",
+                      "sent",
+                      "delivered",
+                      "read",
+                      "failed"
+                    ],
+                    "type": "string"
+                  },
+                  "timestamp": {}
+                },
+                "required": [
+                  "clientMessageId",
+                  "conversationId",
+                  "id",
+                  "msg",
+                  "sender",
+                  "status",
+                  "timestamp"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "nextCursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "items",
+            "nextCursor"
+          ],
+          "type": "object"
+        },
+        "kind": "schema"
+      },
+      "ConversationMessagesQuerySchema": {
+        "jsonSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "before": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "kind": "schema"
+      },
       "FILENAME_MAX_LENGTH": {
         "kind": "value",
         "value": 240
@@ -17077,6 +18025,20 @@ export const CONTRACTS_SNAPSHOT: unknown = {
       }
     },
     "task": {
+      "CompleteTaskSchema": {
+        "jsonSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "resolution": {
+              "maxLength": 2000,
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "kind": "schema"
+      },
       "CreateTaskSchema": {
         "jsonSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -17131,6 +18093,9 @@ export const CONTRACTS_SNAPSHOT: unknown = {
             "conversationId": {
               "type": "string"
             },
+            "customerId": {
+              "type": "string"
+            },
             "limit": {
               "default": 100,
               "maximum": 200,
@@ -17148,8 +18113,10 @@ export const CONTRACTS_SNAPSHOT: unknown = {
             "status": {
               "enum": [
                 "open",
+                "in_progress",
                 "done",
-                "cancelled"
+                "cancelled",
+                "transferred"
               ],
               "type": "string"
             }
@@ -17161,6 +18128,22 @@ export const CONTRACTS_SNAPSHOT: unknown = {
           "type": "object"
         },
         "kind": "schema"
+      },
+      "TASK_MUTABLE_STATUSES": {
+        "kind": "value",
+        "value": [
+          "open",
+          "in_progress",
+          "done",
+          "cancelled"
+        ]
+      },
+      "TASK_ORIGINS": {
+        "kind": "value",
+        "value": [
+          "ticket",
+          "manual"
+        ]
       },
       "TASK_PRIORITIES": {
         "kind": "value",
@@ -17175,8 +18158,10 @@ export const CONTRACTS_SNAPSHOT: unknown = {
         "kind": "value",
         "value": [
           "open",
+          "in_progress",
           "done",
-          "cancelled"
+          "cancelled",
+          "transferred"
         ]
       },
       "TaskChangedSchema": {
@@ -17236,6 +18221,292 @@ export const CONTRACTS_SNAPSHOT: unknown = {
         },
         "kind": "schema"
       },
+      "TaskMutableStatusSchema": {
+        "jsonSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "enum": [
+            "open",
+            "in_progress",
+            "done",
+            "cancelled"
+          ],
+          "type": "string"
+        },
+        "kind": "schema"
+      },
+      "TaskOriginSchema": {
+        "jsonSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "enum": [
+            "ticket",
+            "manual"
+          ],
+          "type": "string"
+        },
+        "kind": "schema"
+      },
+      "TaskPageSchema": {
+        "jsonSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "items": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "assignee": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "memberId": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "memberId",
+                      "name"
+                    ],
+                    "type": "object"
+                  },
+                  "completedAt": {
+                    "anyOf": [
+                      {},
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "completedBy": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "memberId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "memberId",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "conversation": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "channelType": {
+                            "enum": [
+                              "whatsapp",
+                              "telegram",
+                              "messenger",
+                              "instagram",
+                              "email",
+                              "sms",
+                              "webchat"
+                            ],
+                            "type": "string"
+                          },
+                          "customerName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "channelType",
+                          "customerName",
+                          "id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "createdAt": {},
+                  "createdBy": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "memberId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "memberId",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "customer": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "displayName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "id": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "displayName",
+                          "id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dueAt": {
+                    "anyOf": [
+                      {},
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "enum": [
+                      "ticket",
+                      "manual"
+                    ],
+                    "type": "string"
+                  },
+                  "overdue": {
+                    "type": "boolean"
+                  },
+                  "priority": {
+                    "enum": [
+                      "low",
+                      "medium",
+                      "high",
+                      "urgent"
+                    ],
+                    "type": "string"
+                  },
+                  "resolution": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "open",
+                      "in_progress",
+                      "done",
+                      "cancelled",
+                      "transferred"
+                    ],
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "updatedAt": {}
+                },
+                "required": [
+                  "assignee",
+                  "completedAt",
+                  "completedBy",
+                  "conversation",
+                  "createdAt",
+                  "createdBy",
+                  "customer",
+                  "description",
+                  "dueAt",
+                  "id",
+                  "origin",
+                  "overdue",
+                  "priority",
+                  "resolution",
+                  "status",
+                  "title",
+                  "updatedAt"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "meta": {
+              "additionalProperties": false,
+              "properties": {
+                "currentPage": {
+                  "type": "number"
+                },
+                "itemCount": {
+                  "type": "number"
+                },
+                "itemsPerPage": {
+                  "type": "number"
+                },
+                "totalItems": {
+                  "type": "number"
+                },
+                "totalPages": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "currentPage",
+                "itemCount",
+                "itemsPerPage",
+                "totalItems",
+                "totalPages"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "items",
+            "meta"
+          ],
+          "type": "object"
+        },
+        "kind": "schema"
+      },
       "TaskPrioritySchema": {
         "jsonSchema": {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -17273,6 +18544,29 @@ export const CONTRACTS_SNAPSHOT: unknown = {
             "completedAt": {
               "anyOf": [
                 {},
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "completedBy": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "memberId": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "memberId",
+                    "name"
+                  ],
+                  "type": "object"
+                },
                 {
                   "type": "null"
                 }
@@ -17384,6 +18678,13 @@ export const CONTRACTS_SNAPSHOT: unknown = {
             "id": {
               "type": "string"
             },
+            "origin": {
+              "enum": [
+                "ticket",
+                "manual"
+              ],
+              "type": "string"
+            },
             "overdue": {
               "type": "boolean"
             },
@@ -17396,11 +18697,19 @@ export const CONTRACTS_SNAPSHOT: unknown = {
               ],
               "type": "string"
             },
+            "resolution": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "status": {
               "enum": [
                 "open",
+                "in_progress",
                 "done",
-                "cancelled"
+                "cancelled",
+                "transferred"
               ],
               "type": "string"
             },
@@ -17412,6 +18721,7 @@ export const CONTRACTS_SNAPSHOT: unknown = {
           "required": [
             "assignee",
             "completedAt",
+            "completedBy",
             "conversation",
             "createdAt",
             "createdBy",
@@ -17419,8 +18729,10 @@ export const CONTRACTS_SNAPSHOT: unknown = {
             "description",
             "dueAt",
             "id",
+            "origin",
             "overdue",
             "priority",
+            "resolution",
             "status",
             "title",
             "updatedAt"
@@ -17440,10 +18752,120 @@ export const CONTRACTS_SNAPSHOT: unknown = {
           "$schema": "https://json-schema.org/draft/2020-12/schema",
           "enum": [
             "open",
+            "in_progress",
             "done",
-            "cancelled"
+            "cancelled",
+            "transferred"
           ],
           "type": "string"
+        },
+        "kind": "schema"
+      },
+      "TaskTableQuerySchema": {
+        "jsonSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "additionalProperties": false,
+          "properties": {
+            "assigneeId": {
+              "type": "string"
+            },
+            "conversationId": {
+              "type": "string"
+            },
+            "customerId": {
+              "type": "string"
+            },
+            "origin": {
+              "items": {
+                "enum": [
+                  "ticket",
+                  "manual"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "overdue": {
+              "type": "boolean"
+            },
+            "page": {
+              "default": 1,
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "perPage": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "priority": {
+              "items": {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "urgent"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "q": {
+              "maxLength": 100,
+              "type": "string"
+            },
+            "scope": {
+              "default": "mine",
+              "enum": [
+                "mine",
+                "all"
+              ],
+              "type": "string"
+            },
+            "sort": {
+              "default": [],
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "desc": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "desc",
+                  "id"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "status": {
+              "items": {
+                "enum": [
+                  "open",
+                  "in_progress",
+                  "done",
+                  "cancelled",
+                  "transferred"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "page",
+            "perPage",
+            "scope",
+            "sort"
+          ],
+          "type": "object"
         },
         "kind": "schema"
       },
@@ -17454,6 +18876,12 @@ export const CONTRACTS_SNAPSHOT: unknown = {
           "properties": {
             "assigneeMemberId": {
               "type": "string"
+            },
+            "customerId": {
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "description": {
               "anyOf": [
@@ -17486,6 +18914,7 @@ export const CONTRACTS_SNAPSHOT: unknown = {
             "status": {
               "enum": [
                 "open",
+                "in_progress",
                 "done",
                 "cancelled"
               ],
@@ -17748,6 +19177,29 @@ export const CONTRACTS_SNAPSHOT: unknown = {
                       }
                     ]
                   },
+                  "completedBy": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "memberId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "memberId",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "conversation": {
                     "anyOf": [
                       {
@@ -17854,6 +19306,13 @@ export const CONTRACTS_SNAPSHOT: unknown = {
                   "id": {
                     "type": "string"
                   },
+                  "origin": {
+                    "enum": [
+                      "ticket",
+                      "manual"
+                    ],
+                    "type": "string"
+                  },
                   "overdue": {
                     "type": "boolean"
                   },
@@ -17866,11 +19325,19 @@ export const CONTRACTS_SNAPSHOT: unknown = {
                     ],
                     "type": "string"
                   },
+                  "resolution": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
                   "status": {
                     "enum": [
                       "open",
+                      "in_progress",
                       "done",
-                      "cancelled"
+                      "cancelled",
+                      "transferred"
                     ],
                     "type": "string"
                   },
@@ -17882,6 +19349,7 @@ export const CONTRACTS_SNAPSHOT: unknown = {
                 "required": [
                   "assignee",
                   "completedAt",
+                  "completedBy",
                   "conversation",
                   "createdAt",
                   "createdBy",
@@ -17889,8 +19357,10 @@ export const CONTRACTS_SNAPSHOT: unknown = {
                   "description",
                   "dueAt",
                   "id",
+                  "origin",
                   "overdue",
                   "priority",
+                  "resolution",
                   "status",
                   "title",
                   "updatedAt"
@@ -19621,4 +21091,4 @@ export const CONTRACTS_SNAPSHOT: unknown = {
 }
 
 
-export const CONTRACTS_SNAPSHOT_HASH = "3411332fa8d61b34168b5084a745a396a2fe5b6a100169e2fb949891148a3176";
+export const CONTRACTS_SNAPSHOT_HASH = "42eda0837e6695021905607135c24ec1387bbb0525a9cfc37ce3c6fee717884a";

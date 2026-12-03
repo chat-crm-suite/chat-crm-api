@@ -17,10 +17,12 @@ import { ZodSerializerDto } from 'nestjs-zod';
 
 import { CurrentTenant } from '../../auth/decorators/current-tenant.decorator';
 import type { TenantContext } from '../../auth/auth.types';
-import { TaskSchema, WorkQueueResponseSchema } from '../../contracts/index';
+import { TaskPageSchema, TaskSchema, WorkQueueResponseSchema } from '../../contracts/index';
 import { zodResponseSchema } from '../../docs/zod-response';
+import { CompleteTaskDto } from './dto/complete-task.dto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { ListTasksQueryDto } from './dto/list-tasks-query.dto';
+import { TaskTableQueryDto } from './dto/task-table-query.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { WorkQueueQueryDto } from './dto/work-queue-query.dto';
 import { TasksService } from './tasks.service';
@@ -45,12 +47,29 @@ export class TasksController {
     return this.tasks.list(tenant, query);
   }
 
+  @Post('table')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Tasks table (mine, or all for admin/supervisor)' })
+  @ZodSerializerDto(TaskPageSchema)
+  @ApiOkResponse({ schema: zodResponseSchema(TaskPageSchema) })
+  table(@Body() body: TaskTableQueryDto, @CurrentTenant() tenant: TenantContext) {
+    return this.tasks.table(tenant, body);
+  }
+
   @Post()
   @ApiOperation({ summary: 'Create a task (for someone else: admin/supervisor)' })
   @ZodSerializerDto(TaskSchema)
   @ApiOkResponse({ schema: zodResponseSchema(TaskSchema) })
   create(@Body() body: CreateTaskDto, @CurrentTenant() tenant: TenantContext) {
     return this.tasks.create(tenant, body);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'One task (agents: their own; supervisors: any)' })
+  @ZodSerializerDto(TaskSchema)
+  @ApiOkResponse({ schema: zodResponseSchema(TaskSchema) })
+  get(@Param('id') id: string, @CurrentTenant() tenant: TenantContext) {
+    return this.tasks.get(tenant, id);
   }
 
   @Patch(':id')
@@ -70,8 +89,12 @@ export class TasksController {
   @ApiOperation({ summary: 'Mark a task as done' })
   @ZodSerializerDto(TaskSchema)
   @ApiOkResponse({ schema: zodResponseSchema(TaskSchema) })
-  complete(@Param('id') id: string, @CurrentTenant() tenant: TenantContext) {
-    return this.tasks.complete(tenant, id);
+  complete(
+    @Param('id') id: string,
+    @Body() body: CompleteTaskDto,
+    @CurrentTenant() tenant: TenantContext,
+  ) {
+    return this.tasks.complete(tenant, id, body);
   }
 }
 

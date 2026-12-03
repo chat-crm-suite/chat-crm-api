@@ -11,6 +11,8 @@ import type {
   AttachmentStatus,
   AttachmentType,
   ConversationMessage,
+  ConversationMessagesPage,
+  ConversationMessagesQuery,
   MessageDirection,
   MessageSenderType,
   MessageStatus,
@@ -19,6 +21,7 @@ import type {
 import type { MessageAttachment } from './entities/message-attachment.entity';
 import type { Message, TemplateSnapshot } from './entities/message.entity';
 import { toConversationMessage } from './mappers/conversation-message.mapper';
+import { MESSAGE_PAGE_SIZE } from './message.constants';
 import { MessageRepository } from './message.repository';
 import type { MessageAttachmentContext } from './message.repository';
 
@@ -165,13 +168,23 @@ export class MessageService {
   }
 
   /**
-   * `GET /conversations/:id/messages` payload, newest first (same order as the
-   * legacy `GET /chats/:id/messages`).
+   * `GET /conversations/:id/messages` payload: one page of the thread, newest
+   * first. `nextCursor` is the oldest message of the page, so passing it back
+   * as `before` returns the page right above it; `null` means there is no more
+   * history.
    */
   async getConversationMessages(
     conversationId: string,
-  ): Promise<ConversationMessage[]> {
-    const messages = await this.repo.findConversationMessages(conversationId);
+    query: ConversationMessagesQuery = {},
+  ): Promise<ConversationMessagesPage> {
+    // One extra row only tells whether another page exists.
+    const rows = await this.repo.findConversationMessagesPage(
+      conversationId,
+      query.before,
+      MESSAGE_PAGE_SIZE + 1,
+    );
+    const messages = rows.slice(0, MESSAGE_PAGE_SIZE);
+
     const attachments = await this.repo.findAttachmentsByMessageIds(
       messages.map((message) => message.id),
     );
@@ -184,9 +197,15 @@ export class MessageService {
       attachmentsByMessage.set(attachment.messageId, list);
     }
 
-    return messages.map((message) =>
-      toConversationMessage(message, attachmentsByMessage.get(message.id)),
-    );
+    return {
+      items: messages.map((message) =>
+        toConversationMessage(message, attachmentsByMessage.get(message.id)),
+      ),
+      nextCursor:
+        rows.length > MESSAGE_PAGE_SIZE
+          ? (messages[messages.length - 1]?.id ?? null)
+          : null,
+    };
   }
 
   /**

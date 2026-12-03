@@ -255,6 +255,30 @@ export const ConversationMessageSchema = z.object({
 export type ConversationMessage = z.infer<typeof ConversationMessageSchema>;
 
 /**
+ * `GET /conversations/:id/messages` query. The page size is a server constant
+ * (`MESSAGE_PAGE_SIZE`), so the only knob a caller has is the cursor.
+ */
+export const ConversationMessagesQuerySchema = z.object({
+  /** Id of the oldest message already on screen; omit for the newest page. */
+  before: z.string().optional(),
+});
+export type ConversationMessagesQuery = z.infer<
+  typeof ConversationMessagesQuerySchema
+>;
+
+/**
+ * One page of a thread, newest first. `nextCursor` is the id to pass back as
+ * `before`; `null` means the page reached the start of the conversation.
+ */
+export const ConversationMessagesPageSchema = z.object({
+  items: z.array(ConversationMessageSchema),
+  nextCursor: z.string().nullable(),
+});
+export type ConversationMessagesPage = z.infer<
+  typeof ConversationMessagesPageSchema
+>;
+
+/**
  * `POST /conversations/:id/uploads` multipart fields (besides `file`). The
  * kind is the sender's intent: a png can go as an image or as a document.
  */

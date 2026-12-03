@@ -15,6 +15,7 @@ import { MessageModule } from '../message/message.module';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PresenceModule } from '../presence/presence.module';
 import { SpendModule } from '../spend/spend.module';
+import { TASK_TICKET_QUEUE } from '../tasks/task-ticket.constants';
 import { ConversationAssignmentService } from './assignment/conversation-assignment.service';
 import { ConversationAssignmentNotifier } from './assignment/conversation-assignment.notifier';
 import {
@@ -83,6 +84,7 @@ const commandHandlers = [
         removeOnFail: { age: 7 * 24 * 60 * 60 },
       },
     }),
+    BullModule.registerQueue({ name: TASK_TICKET_QUEUE }),
     // Same secret as the HTTP auth layer: the socket verifies the existing
     // `access_token` cookie during the handshake.
     JwtModule.register({

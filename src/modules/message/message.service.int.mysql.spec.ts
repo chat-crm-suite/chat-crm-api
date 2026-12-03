@@ -15,6 +15,7 @@ import {
 import { MessageAttachment } from './entities/message-attachment.entity';
 import { MessageStatusEvent } from './entities/message-status-event.entity';
 import { Message } from './entities/message.entity';
+import { MESSAGE_PAGE_SIZE } from './message.constants';
 import { MessageRepository } from './message.repository';
 import { MessageService } from './message.service';
 
@@ -267,5 +268,86 @@ describe('MessageService delivery states (integration)', () => {
     expect([first, second].filter((row) => row !== null)).toHaveLength(1);
     expect((await reload(message.id)).status).toBe('pending');
     expect(await events.count({ where: { messageId: message.id } })).toBe(1);
+  });
+
+  describe('conversation history pages', () => {
+    /**
+     * One conversation with `count` messages. `created_at` is written by hand
+     * because the column has a DB default and the factory cannot pin it.
+     */
+    const seedThread = async (count: number, sameInstant = false) => {
+      const manager = dataSource.manager;
+      const first = await MessageFactory.transient({ manager }).create();
+      const messages = [first];
+
+      for (let index = 1; index < count; index += 1) {
+        messages.push(
+          await MessageFactory.transient({ manager }).create({
+            conversationId: first.conversationId,
+          }),
+        );
+      }
+
+      for (const [index, message] of messages.entries()) {
+        const at = sameInstant
+          ? '2026-01-01 00:00:00.000'
+          : `2026-01-01 00:${String(index).padStart(2, '0')}:00.000`;
+        await dataSource.query(
+          'UPDATE messages SET created_at = ? WHERE id = ?',
+          [at, message.id],
+        );
+      }
+
+      return { conversationId: first.conversationId, messages };
+    };
+
+    it('returns the newest page first, then walks back with the cursor', async () => {
+      const { conversationId, messages } = await seedThread(25);
+      const newestFirst = [...messages].reverse().map((message) => message.id);
+
+      const page = await service.getConversationMessages(conversationId);
+      expect(page.items.map((item) => item.id)).toEqual(
+        newestFirst.slice(0, MESSAGE_PAGE_SIZE),
+      );
+      expect(page.nextCursor).toBe(newestFirst[MESSAGE_PAGE_SIZE - 1]);
+
+      const older = await service.getConversationMessages(conversationId, {
+        before: page.nextCursor as string,
+      });
+      expect(older.items.map((item) => item.id)).toEqual(
+        newestFirst.slice(MESSAGE_PAGE_SIZE),
+      );
+      expect(older.nextCursor).toBeNull();
+    });
+
+    it('never skips or repeats rows that share a timestamp', async () => {
+      const { conversationId, messages } = await seedThread(25, true);
+      const seen: string[] = [];
+      let cursor: string | null = null;
+
+      for (let guard = 0; guard < 5; guard += 1) {
+        const page = await service.getConversationMessages(
+          conversationId,
+          cursor ? { before: cursor } : {},
+        );
+        seen.push(...page.items.map((item) => item.id));
+        cursor = page.nextCursor;
+        if (!cursor) break;
+      }
+
+      expect(seen).toHaveLength(messages.length);
+      expect(new Set(seen)).toEqual(new Set(messages.map((item) => item.id)));
+    });
+
+    it('falls back to the newest page when the cursor is unknown', async () => {
+      const { conversationId } = await seedThread(3);
+
+      const page = await service.getConversationMessages(conversationId, {
+        before: 'no-such-message',
+      });
+
+      expect(page.items).toHaveLength(3);
+      expect(page.nextCursor).toBeNull();
+    });
   });
 });

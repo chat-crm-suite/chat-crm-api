@@ -6,20 +6,23 @@ import { AssignmentCandidate } from './assignment.types';
 /**
  * Reglas de selección del motor, en función pura para testear sin BD:
  * 1. Solo candidatos por debajo del tope (`maxOpen <= 0` = sin tope).
- * 2. Sticky: el agente anterior gana si sigue elegible.
- * 3. Menor carga; desempate por asignación más antigua y orden estable por id.
+ * 2. Preferir quien está en línea (`available`/`away`) sobre `offline`.
+ * 3. Sticky: el agente anterior gana si sigue en el grupo elegido.
+ * 4. Menor carga; desempate por asignación más antigua y orden estable por id.
  */
 export function selectAssignmentCandidate(
   candidates: AssignmentCandidate[],
   maxOpen: number,
   stickyMemberId?: string | null,
 ): AssignmentCandidate | null {
-  const eligible =
+  const belowMax =
     maxOpen > 0
       ? candidates.filter((candidate) => candidate.load < maxOpen)
       : candidates;
+  if (belowMax.length === 0) return null;
 
-  if (eligible.length === 0) return null;
+  const online = belowMax.filter((candidate) => candidate.presence !== 'offline');
+  const eligible = online.length ? online : belowMax;
 
   if (stickyMemberId) {
     const sticky = eligible.find(

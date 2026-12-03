@@ -1,3 +1,21 @@
+## 2.5.0 (2026-12-03)
+
+### Feat
+
+- ✨ add chat tickets and server-side tasks table
+- ✨ page conversation messages with keyset cursors
+
+### Docs
+
+- 📝 point dev seed instructions to workspace guide
+
+### Chore
+
+- ⬆️ refresh dependencies
+- :white_check_mark: split jest into sqlite and mysql suites
+- :white_check_mark: split jest into sqlite and mysql suites
+- :wrench: ignore graphify-out directory
+
 ## 2.4.0 (2026-10-29)
 
 ### Feat

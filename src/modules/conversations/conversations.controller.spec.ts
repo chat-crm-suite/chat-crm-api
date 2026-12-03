@@ -155,14 +155,17 @@ describe('ConversationsController sentiment endpoint (T4)', () => {
       msg: { type: 'text', text: 'hola' },
     };
 
-    it('checks access like the socket join, then returns the thread', async () => {
+    it('checks access like the socket join, then returns one page of the thread', async () => {
       clsGet.mockImplementation((key: string) =>
         key.includes('company') ? 'company-1' : 'user-1',
       );
-      getConversationMessages.mockResolvedValue([message]);
+      getConversationMessages.mockResolvedValue({
+        items: [message],
+        nextCursor: 'msg-1',
+      });
 
       const response = await request(app.getHttpServer())
-        .get('/conversations/conv-1/messages')
+        .get('/conversations/conv-1/messages?before=msg-9')
         .expect(200);
 
       expect(assertCanJoinConversation).toHaveBeenCalledWith('conv-1', {
@@ -170,7 +173,10 @@ describe('ConversationsController sentiment endpoint (T4)', () => {
         companyId: 'company-1',
         authenticated: true,
       });
-      expect(response.body).toEqual([message]);
+      expect(getConversationMessages).toHaveBeenCalledWith('conv-1', {
+        before: 'msg-9',
+      });
+      expect(response.body).toEqual({ items: [message], nextCursor: 'msg-1' });
     });
 
     it('refuses a conversation the caller may not reach', async () => {

@@ -8,7 +8,9 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
 import { EventBus } from '@nestjs/cqrs';
+import type { Queue } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
 import { DataSource, In } from 'typeorm';
 
@@ -30,6 +32,11 @@ import { Conversation } from '../entities/conversation.entity';
 import { ConversationListService, isSupervisorRole } from '../listing/conversation-list.service';
 import { ConversationAccessService } from '../realtime/conversation-access.service';
 import { ConversationFanoutService } from '../realtime/conversation-fanout.service';
+import {
+  TASK_TICKET_QUEUE,
+  enqueueTicketSync,
+  type TaskTicketReason,
+} from '../../tasks/task-ticket.constants';
 
 /** Verified caller of a lifecycle action. */
 export interface LifecycleActor {
@@ -65,6 +72,9 @@ export class ConversationLifecycleService {
     private readonly listing: ConversationListService,
     private readonly logger: PinoLogger,
     @Optional() private readonly eventBus?: EventBus,
+    @Optional()
+    @InjectQueue(TASK_TICKET_QUEUE)
+    private readonly ticketQueue?: Queue,
   ) {
     this.logger.setContext(ConversationLifecycleService.name);
   }
@@ -100,6 +110,10 @@ export class ConversationLifecycleService {
       'live',
       'cases',
     ]);
+    this.enqueueTicket(conversationId, 'resolved', {
+      note: note ?? null,
+      actorMemberId: actor.memberId,
+    });
     return { id: conversationId, status: 'closed', assignee: null, case: toCaseView(kase) };
   }
 
@@ -137,6 +151,7 @@ export class ConversationLifecycleService {
         'live',
         'cases',
       ]);
+      this.enqueueTicket(conversationId, 'reopened', { actorMemberId: actor.memberId });
     }
     return this.result(conversationId, 'open');
   }
@@ -157,6 +172,10 @@ export class ConversationLifecycleService {
     );
     if (released) {
       await this.notifier.notifyUnassigned(conversationId, actor.companyId, {
+        actorMemberId: actor.memberId,
+      });
+      this.enqueueTicket(conversationId, 'released', {
+        note: note ?? null,
         actorMemberId: actor.memberId,
       });
     }
@@ -228,7 +247,28 @@ export class ConversationLifecycleService {
     if (!result.affected) return false;
 
     this.changed(conversation.companyId, conversationId, conversation.status, 'open', null);
+    this.enqueueTicket(conversationId, 'reopened');
     return true;
+  }
+
+  /** Off the message pipeline: the ticket job reads the state when it runs. */
+  private enqueueTicket(
+    conversationId: string,
+    reason: TaskTicketReason,
+    options?: { note?: string | null; actorMemberId?: string | null },
+  ): void {
+    const job = enqueueTicketSync(this.ticketQueue, {
+      reason,
+      conversationId,
+      note: options?.note ?? null,
+      actorMemberId: options?.actorMemberId ?? null,
+    });
+    void job?.catch((error) =>
+      this.logger.warn(
+        { conversationId, error: String(error) },
+        'ticket sync enqueue failed',
+      ),
+    );
   }
 
   /**

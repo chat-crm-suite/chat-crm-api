@@ -60,7 +60,11 @@ export interface TemplateSnapshotMedia {
 }
 
 @Entity('messages')
-@Index(['conversationId', 'createdAt'])
+@Index('IDX_messages_conversation_created_id', [
+  'conversationId',
+  'createdAt',
+  'id',
+])
 @Index(['conversationId', 'externalId'], { unique: true })
 @Index(['conversationId', 'clientMessageId'], { unique: true })
 @Index(['companyId', 'createdAt'])

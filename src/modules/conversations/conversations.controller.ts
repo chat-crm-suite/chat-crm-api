@@ -27,7 +27,7 @@ import { ZodSerializerDto } from 'nestjs-zod';
 import {
   ConversationAssignmentEntrySchema,
   ConversationListItemSchema,
-  ConversationMessageSchema,
+  ConversationMessagesPageSchema,
   MAX_UPLOAD_BYTES,
   StagedUploadSchema,
 } from '../../contracts/index';
@@ -47,6 +47,7 @@ import { ConversationSentimentDto } from './dto/conversation-sentiment.dto';
 import { AssignmentOutcome } from './assignment/assignment.types';
 import { ConversationAssignmentService } from './assignment/conversation-assignment.service';
 import { ListConversationsQueryDto } from './dto/list-conversations-query.dto';
+import { ListConversationMessagesQueryDto } from './dto/list-conversation-messages-query.dto';
 import {
   ConversationListService,
   isSupervisorRole,
@@ -246,14 +247,18 @@ export class ConversationsController {
   /**
    * Thread history, under the same rules as joining its socket room: the
    * conversation must belong to the active company and the role must reach
-   * it (agents: own or queued conversations).
+   * it (agents: own or queued conversations). One page, newest first; pass the
+   * page's `nextCursor` as `before` to walk towards the start of the thread.
    */
   @Get(':id/messages')
-  @ZodSerializerDto(ConversationMessageSchema.array())
-  async findMessages(@Param('id') id: string) {
+  @ZodSerializerDto(ConversationMessagesPageSchema)
+  async findMessages(
+    @Param('id') id: string,
+    @Query() query: ListConversationMessagesQueryDto,
+  ) {
     await this.assertConversationAccess(id);
 
-    return this.messages.getConversationMessages(id);
+    return this.messages.getConversationMessages(id, query);
   }
 
   /**

@@ -45,7 +45,7 @@ export class TaskDueScanner {
   async scan(now = new Date()): Promise<number> {
     const due = await this.tasks
       .createQueryBuilder('task')
-      .where('task.status = :open', { open: 'open' })
+      .where('task.status IN (:...active)', { active: ['open', 'in_progress'] })
       .andWhere('task.deleted_at IS NULL')
       .andWhere('task.due_at > :from AND task.due_at <= :to', {
         from: new Date(now.getTime() - OVERDUE_LOOKBACK_MS),

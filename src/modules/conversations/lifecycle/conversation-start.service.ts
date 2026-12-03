@@ -8,7 +8,9 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
 import { EventBus } from '@nestjs/cqrs';
+import type { Queue } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
 import { DataSource, IsNull } from 'typeorm';
 
@@ -25,6 +27,10 @@ import { Channel } from '../../channels/entities/channel.entity';
 import { CompanyMember } from '../../company-members/entities/company-member.entity';
 import { Customer } from '../../customers/entities/customer.entity';
 import { TasksService } from '../../tasks/tasks.service';
+import {
+  TASK_TICKET_QUEUE,
+  enqueueTicketSync,
+} from '../../tasks/task-ticket.constants';
 import { TemplatesService, type PreparedTemplateSend } from '../../templates/templates.service';
 import { ConversationAssignmentNotifier } from '../assignment/conversation-assignment.notifier';
 import { ConversationAssignmentService } from '../assignment/conversation-assignment.service';
@@ -60,6 +66,9 @@ export class ConversationStartService {
     private readonly templates: TemplatesService,
     private readonly logger: PinoLogger,
     @Optional() private readonly eventBus?: EventBus,
+    @Optional()
+    @InjectQueue(TASK_TICKET_QUEUE)
+    private readonly ticketQueue?: Queue,
   ) {
     this.logger.setContext(ConversationStartService.name);
   }
@@ -163,6 +172,16 @@ export class ConversationStartService {
       await this.notifier.notifyAssigned(conversationId, assigneeMemberId, {
         actorMemberId: actor.memberId,
       });
+      void enqueueTicketSync(this.ticketQueue, {
+        reason: 'assigned',
+        conversationId,
+        actorMemberId: actor.memberId,
+      })?.catch((error) =>
+        this.logger.warn(
+          { conversationId, error: String(error) },
+          'ticket sync enqueue failed',
+        ),
+      );
     }
     if (!existing) {
       const item = await this.listing.hydrateOne(conversationId);

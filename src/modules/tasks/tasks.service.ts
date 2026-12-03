@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Jerremi Aron Chancan Labajos <chancanjeremiaron@gmail.com>
 
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -9,15 +10,23 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { PinoLogger } from 'nestjs-pino';
-import { DataSource, EntityManager, Repository, SelectQueryBuilder } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  Repository,
+  SelectQueryBuilder,
+} from 'typeorm';
 
 import {
   TaskSocketEvent,
+  type CompleteTaskInput,
   type CreateTaskInput,
   type ListTasksQuery,
   type MemberRole,
   type Task as TaskView,
   type TaskChanged,
+  type TaskPage,
+  type TaskTableQuery,
   type UpdateTaskInput,
 } from '../../contracts/index';
 import { CompanyMember } from '../company-members/entities/company-member.entity';
@@ -41,6 +50,7 @@ export interface TaskActor {
 }
 
 const isSupervisor = (role: MemberRole) => role === 'admin' || role === 'supervisor';
+const ACTIVE_TASK_STATUSES = ['open', 'in_progress'] as const;
 
 /**
  * Manual tasks. Agents see and edit only their own; admin/supervisor see the
@@ -80,19 +90,58 @@ export class TasksService {
         conversationId: query.conversationId,
       });
     }
+    if (query.customerId) {
+      qb.andWhere('task.customer_id = :customerId', { customerId: query.customerId });
+    }
 
     const rows = await ordered(qb).limit(query.limit).getMany();
     const now = new Date();
     return rows.map((row) => toTaskView(row, now));
   }
 
-  /** Open tasks of one member (or the whole company), for the work queue. */
+  /** `POST /tasks/table`: the server-side table of `/tasks`. */
+  async table(actor: TaskActor, query: TaskTableQuery): Promise<TaskPage> {
+    if ((query.scope === 'all' || query.assigneeId) && !isSupervisor(actor.role)) {
+      throw new ForbiddenException('Only admins and supervisors can read the team table');
+    }
+
+    const totalItems = await this.tableQuery(actor, query).getCount();
+    const qb = this.tableQuery(actor, query);
+    applySort(qb, query.sort);
+    const rows = await qb
+      .offset((query.page - 1) * query.perPage)
+      .limit(query.perPage)
+      .getMany();
+
+    const now = new Date();
+    const items = rows.map((row) => toTaskView(row, now));
+    return {
+      items,
+      meta: {
+        totalItems,
+        itemCount: items.length,
+        itemsPerPage: query.perPage,
+        totalPages: Math.ceil(totalItems / query.perPage),
+        currentPage: query.page,
+      },
+    };
+  }
+
+  /** `GET /tasks/:id`: one task the actor may see. */
+  async get(actor: TaskActor, id: string): Promise<TaskView> {
+    await this.findEditable(actor, id);
+    return this.findView(actor.companyId, id);
+  }
+
+  /** Open/in-progress tasks of one member (or the whole company), for the work queue. */
   async listOpen(
     companyId: string,
     assigneeId: string | null,
     limit = 100,
   ): Promise<TaskView[]> {
-    const qb = this.viewQuery(companyId).andWhere('task.status = :open', { open: 'open' });
+    const qb = this.viewQuery(companyId).andWhere('task.status IN (:...active)', {
+      active: ACTIVE_TASK_STATUSES,
+    });
     if (assigneeId) qb.andWhere('task.assignee_member_id = :assigneeId', { assigneeId });
 
     const rows = await ordered(qb).limit(limit).getMany();
@@ -100,7 +149,7 @@ export class TasksService {
     return rows.map((row) => toTaskView(row, now));
   }
 
-  /** Open and overdue counts of one member (or the whole company). */
+  /** Open/in-progress and overdue counts of one member (or the whole company). */
   async countOpen(
     companyId: string,
     assigneeId: string | null,
@@ -113,7 +162,7 @@ export class TasksService {
         'overdue',
       )
       .where('task.company_id = :companyId', { companyId })
-      .andWhere('task.status = :open', { open: 'open' })
+      .andWhere('task.status IN (:...active)', { active: ACTIVE_TASK_STATUSES })
       .setParameter('now', new Date());
     if (assigneeId) qb.andWhere('task.assignee_member_id = :assigneeId', { assigneeId });
 
@@ -172,6 +221,7 @@ export class TasksService {
         description: input.description ?? null,
         priority: input.priority ?? 'medium',
         status: 'open',
+        origin: 'manual',
         dueAt: input.dueAt ?? null,
         assigneeMemberId,
         createdByMemberId: actor.memberId,
@@ -194,6 +244,9 @@ export class TasksService {
     const previousAssignee = task.assigneeMemberId;
 
     if (input.assigneeMemberId && input.assigneeMemberId !== task.assigneeMemberId) {
+      if (task.origin === 'ticket') {
+        throw new BadRequestException('Transfer the chat to change the assignee of a ticket');
+      }
       this.assertCanAssign(actor, input.assigneeMemberId);
       await this.assertActiveMember(this.dataSource.manager, actor.companyId, input.assigneeMemberId);
       task.assigneeMemberId = input.assigneeMemberId;
@@ -202,9 +255,25 @@ export class TasksService {
     if (input.description !== undefined) task.description = input.description;
     if (input.priority !== undefined) task.priority = input.priority;
     if (input.dueAt !== undefined) task.dueAt = input.dueAt;
+    if (input.customerId !== undefined) {
+      if (task.origin === 'ticket') {
+        throw new BadRequestException('A chat ticket keeps the customer of its conversation');
+      }
+      if (input.customerId) {
+        const exists = await this.dataSource.getRepository(Customer).exists({
+          where: { id: input.customerId, companyId: actor.companyId },
+          withDeleted: true,
+        });
+        if (!exists) throw new NotFoundException('Customer not found');
+      }
+      task.customerId = input.customerId;
+    }
     if (input.status !== undefined && input.status !== task.status) {
       task.status = input.status;
-      task.completedAt = input.status === 'done' ? new Date() : null;
+      const terminal = input.status === 'done' || input.status === 'cancelled';
+      task.completedAt = terminal ? new Date() : null;
+      task.completedByMemberId = terminal ? actor.memberId : null;
+      if (!terminal) task.resolution = null;
     }
 
     await this.tasks.save(task);
@@ -219,9 +288,36 @@ export class TasksService {
     return view;
   }
 
-  /** `POST /tasks/:id/complete`: shortcut for `status=done`. */
-  complete(actor: TaskActor, id: string): Promise<TaskView> {
-    return this.update(actor, id, { status: 'done' });
+  /** `POST /tasks/:id/complete`: `status=done` plus how it concluded. */
+  async complete(
+    actor: TaskActor,
+    id: string,
+    input: CompleteTaskInput = {},
+  ): Promise<TaskView> {
+    const task = await this.findEditable(actor, id);
+    const previousAssignee = task.assigneeMemberId;
+
+    task.status = 'done';
+    task.completedAt = new Date();
+    task.completedByMemberId = actor.memberId;
+    if (input.resolution !== undefined) task.resolution = input.resolution || null;
+
+    await this.tasks.save(task);
+    const view = await this.findView(actor.companyId, id);
+    await this.announce(actor.companyId, view, 'completed', previousAssignee, actor.memberId);
+    return view;
+  }
+
+  /** Emits and drops the cached counts for a task changed by the system. */
+  async announceById(
+    companyId: string,
+    taskId: string,
+    action: TaskChanged['action'],
+    previousAssigneeId?: string,
+    actorMemberId?: string,
+  ): Promise<void> {
+    const task = await this.findView(companyId, taskId);
+    await this.announce(companyId, task, action, previousAssigneeId, actorMemberId);
   }
 
   /** Every select of a full task view: members (even removed), conversation, customer. */
@@ -236,6 +332,8 @@ export class TasksService {
         .innerJoinAndSelect('assignee.user', 'assigneeUser')
         .leftJoinAndSelect('task.createdBy', 'createdBy')
         .leftJoinAndSelect('createdBy.user', 'createdByUser')
+        .leftJoinAndSelect('task.completedBy', 'completedBy')
+        .leftJoinAndSelect('completedBy.user', 'completedByUser')
         .leftJoinAndSelect('task.conversation', 'conversation')
         .leftJoinAndSelect('conversation.channel', 'conversationChannel')
         .leftJoinAndSelect('conversation.customer', 'conversationCustomer')
@@ -243,6 +341,48 @@ export class TasksService {
         .where('task.company_id = :companyId', { companyId })
         .andWhere('task.deleted_at IS NULL')
     );
+  }
+
+  /** Base query of the table endpoint: filters only (no paging or sort). */
+  private tableQuery(actor: TaskActor, query: TaskTableQuery): SelectQueryBuilder<Task> {
+    const qb = this.viewQuery(actor.companyId);
+
+    if (query.scope === 'mine') {
+      qb.andWhere('task.assignee_member_id = :me', { me: actor.memberId });
+    } else if (query.assigneeId) {
+      qb.andWhere('task.assignee_member_id = :assigneeId', { assigneeId: query.assigneeId });
+    }
+    if (query.status?.length) {
+      qb.andWhere('task.status IN (:...statuses)', { statuses: query.status });
+    }
+    if (query.priority?.length) {
+      qb.andWhere('task.priority IN (:...priorities)', { priorities: query.priority });
+    }
+    if (query.origin?.length) {
+      qb.andWhere('task.origin IN (:...origins)', { origins: query.origin });
+    }
+    if (query.conversationId) {
+      qb.andWhere('task.conversation_id = :conversationId', {
+        conversationId: query.conversationId,
+      });
+    }
+    if (query.customerId) {
+      qb.andWhere('task.customer_id = :customerId', { customerId: query.customerId });
+    }
+    if (query.overdue) {
+      qb.andWhere('task.status IN (:...active)', { active: ACTIVE_TASK_STATUSES }).andWhere(
+        'task.due_at IS NOT NULL AND task.due_at < :now',
+        { now: new Date() },
+      );
+    }
+    if (query.q) {
+      qb.andWhere(
+        `(task.title LIKE :q OR task.description LIKE :q
+          OR customer.displayName LIKE :q OR conversationCustomer.displayName LIKE :q)`,
+        { q: `%${query.q}%` },
+      );
+    }
+    return qb;
   }
 
   private async findView(companyId: string, id: string): Promise<TaskView> {
@@ -293,7 +433,7 @@ export class TasksService {
 
     const newAssignee =
       action === 'created' || (previousAssigneeId && previousAssigneeId !== task.assignee.memberId);
-    if (newAssignee && task.status === 'open') {
+    if (newAssignee && (task.status === 'open' || task.status === 'in_progress')) {
       await this.notifyAssigned(companyId, task, actorMemberId);
     }
 
@@ -351,7 +491,10 @@ export class TasksService {
 
 function ordered(qb: SelectQueryBuilder<Task>): SelectQueryBuilder<Task> {
   return qb
-    .addSelect("CASE WHEN task.status = 'open' THEN 0 ELSE 1 END", 'task_status_rank')
+    .addSelect(
+      "CASE WHEN task.status IN ('open', 'in_progress') THEN 0 ELSE 1 END",
+      'task_status_rank',
+    )
     .addSelect('CASE WHEN task.due_at IS NULL THEN 1 ELSE 0 END', 'task_due_null')
     .orderBy('task_status_rank', 'ASC')
     .addOrderBy('task_due_null', 'ASC')
@@ -359,8 +502,50 @@ function ordered(qb: SelectQueryBuilder<Task>): SelectQueryBuilder<Task> {
     .addOrderBy('task.created_at', 'ASC');
 }
 
+/** Whitelisted sort columns of the tasks table (`sort[].id` -> SQL). */
+const SORT_EXPRESSIONS: Record<string, string[]> = {
+  title: ['task.title'],
+  priority: [
+    "CASE task.priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 ELSE 3 END",
+  ],
+  status: [
+    "CASE task.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'done' THEN 2 WHEN 'cancelled' THEN 3 ELSE 4 END",
+  ],
+  dueAt: ['CASE WHEN task.due_at IS NULL THEN 1 ELSE 0 END', 'task.due_at'],
+  updatedAt: ['task.updated_at'],
+  createdAt: ['task.created_at'],
+};
+
+function applySort(
+  qb: SelectQueryBuilder<Task>,
+  sorts: { id: string; desc: boolean }[],
+): void {
+  const parts: [string, 'ASC' | 'DESC'][] = sorts.flatMap((sort) =>
+    (SORT_EXPRESSIONS[sort.id] ?? []).map(
+      (column) => [column, sort.desc ? 'DESC' : 'ASC'] as [string, 'ASC' | 'DESC'],
+    ),
+  );
+  if (!parts.length) {
+    parts.push(
+      ["CASE WHEN task.status IN ('open', 'in_progress') THEN 0 ELSE 1 END", 'ASC'],
+      ['CASE WHEN task.due_at IS NULL THEN 1 ELSE 0 END', 'ASC'],
+      ['task.due_at', 'ASC'],
+      ['task.created_at', 'ASC'],
+    );
+  }
+
+  let first = true;
+  for (const [column, order] of parts) {
+    if (first) qb.orderBy(column, order);
+    else qb.addOrderBy(column, order);
+    first = false;
+  }
+  qb.addOrderBy('task.id', 'ASC');
+}
+
 export function toTaskView(row: Task, now: Date): TaskView {
   const dueAt = row.dueAt ?? null;
+  const active = row.status === 'open' || row.status === 'in_progress';
   return {
     id: row.id,
     title: row.title,
@@ -368,11 +553,17 @@ export function toTaskView(row: Task, now: Date): TaskView {
     status: row.status,
     priority: row.priority,
     dueAt,
-    overdue: row.status === 'open' && !!dueAt && new Date(dueAt).getTime() < now.getTime(),
+    overdue: active && !!dueAt && new Date(dueAt).getTime() < now.getTime(),
+    origin: row.origin,
+    resolution: row.resolution ?? null,
     assignee: { memberId: row.assigneeMemberId, name: memberDisplayName(row.assignee?.user) },
     createdBy:
       row.createdBy && !row.createdBy.deletedAt
         ? { memberId: row.createdBy.id, name: memberDisplayName(row.createdBy.user) }
+        : null,
+    completedBy:
+      row.completedBy && !row.completedBy.deletedAt
+        ? { memberId: row.completedBy.id, name: memberDisplayName(row.completedBy.user) }
         : null,
     conversation: row.conversation
       ? {

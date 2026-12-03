@@ -22,6 +22,8 @@ export interface AssignmentCandidate {
   load: number;
   /** Última vez que se le asignó una conversación; null = nunca. */
   lastAssignedAt: Date | null;
+  /** Live presence; `offline` when there is no open interval. */
+  presence: 'available' | 'away' | 'offline';
 }
 
 export interface AssignmentSettings {

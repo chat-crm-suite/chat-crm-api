@@ -1,18 +1,27 @@
 // SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
 // Copyright (c) 2026 Jerremi Aron Chancan Labajos <chancanjeremiaron@gmail.com>
 
+import { InjectQueue } from '@nestjs/bullmq';
 import {
   BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
+import type { Queue } from 'bullmq';
 import { PinoLogger } from 'nestjs-pino';
 import { DataSource, EntityManager, In, IsNull } from 'typeorm';
 
 import type { AssignmentReason, ChannelType, MessageType } from '@contracts';
 import { CompanySettings } from '../../company/entities/company-settings.entity';
 import { CompanyMember } from '../../company-members/entities/company-member.entity';
+import { PresenceInterval } from '../../presence/entities/presence-interval.entity';
+import {
+  TASK_TICKET_QUEUE,
+  enqueueTicketSync,
+  type TaskTicketReason,
+} from '../../tasks/task-ticket.constants';
 import { ConversationAssignment } from '../entities/conversation-assignment.entity';
 import { Conversation } from '../entities/conversation.entity';
 import { selectAssignmentCandidate } from './assignment.selection';
@@ -49,6 +58,9 @@ export class ConversationAssignmentService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly logger: PinoLogger,
+    @Optional()
+    @InjectQueue(TASK_TICKET_QUEUE)
+    private readonly ticketQueue?: Queue,
   ) {
     this.logger.setContext(ConversationAssignmentService.name);
   }
@@ -58,7 +70,7 @@ export class ConversationAssignmentService {
     conversationId: string,
     companyId?: string,
   ): Promise<AssignmentOutcome> {
-    return this.dataSource.transaction(async (manager) => {
+    const outcome = await this.dataSource.transaction(async (manager) => {
       const conversation = await this.lockConversation(manager, conversationId);
       if (!conversation) {
         this.logger.warn({ conversationId }, 'Auto-assign skipped: conversation not found');
@@ -107,6 +119,10 @@ export class ConversationAssignmentService {
       );
       return AssignmentOutcome.ASSIGNED;
     });
+    if (outcome === AssignmentOutcome.ASSIGNED) {
+      this.enqueueTicket(conversationId, 'assigned');
+    }
+    return outcome;
   }
 
   /** Reclamo del agente autenticado (resuelve member por userId + company). */
@@ -115,7 +131,8 @@ export class ConversationAssignmentService {
     userId: string,
     companyId?: string,
   ): Promise<AssignmentOutcome> {
-    return this.dataSource.transaction(async (manager) => {
+    let claimedBy: string | null = null;
+    const outcome = await this.dataSource.transaction(async (manager) => {
       const conversation = await this.lockConversation(manager, conversationId);
       if (!conversation) return AssignmentOutcome.SKIPPED;
 
@@ -129,8 +146,13 @@ export class ConversationAssignmentService {
         return AssignmentOutcome.SKIPPED;
       }
 
+      claimedBy = member.id;
       return this.claimWithinTransaction(manager, conversationId, member.id);
     });
+    if (outcome === AssignmentOutcome.ASSIGNED) {
+      this.enqueueTicket(conversationId, 'assigned', claimedBy);
+    }
+    return outcome;
   }
 
   /** Reclamo desde el pipeline de mensajes (ya tenemos el member id). */
@@ -139,7 +161,7 @@ export class ConversationAssignmentService {
     memberId: string,
     companyId?: string,
   ): Promise<AssignmentOutcome> {
-    return this.dataSource.transaction(async (manager) => {
+    const outcome = await this.dataSource.transaction(async (manager) => {
       const conversation = await this.lockConversation(manager, conversationId);
       if (!conversation) return AssignmentOutcome.SKIPPED;
 
@@ -149,6 +171,10 @@ export class ConversationAssignmentService {
 
       return this.claimWithinTransaction(manager, conversationId, member.id);
     });
+    if (outcome === AssignmentOutcome.ASSIGNED) {
+      this.enqueueTicket(conversationId, 'assigned', memberId);
+    }
+    return outcome;
   }
 
   /**
@@ -163,7 +189,7 @@ export class ConversationAssignmentService {
   ): Promise<AssignmentOutcome> {
     const { companyId, requesterId, note } = options ?? {};
 
-    return this.dataSource.transaction(async (manager) => {
+    const outcome = await this.dataSource.transaction(async (manager) => {
       const conversation = await this.lockConversation(manager, conversationId);
       if (!conversation) {
         throw new NotFoundException('Conversation not found');
@@ -217,6 +243,37 @@ export class ConversationAssignmentService {
       );
       return AssignmentOutcome.ASSIGNED;
     });
+
+    if (outcome === AssignmentOutcome.ASSIGNED) {
+      this.enqueueTicket(
+        conversationId,
+        'transferred',
+        options?.assignedByMemberId ?? null,
+        note ?? null,
+      );
+    }
+    return outcome;
+  }
+
+  /** Off the message pipeline: the ticket job reads the state when it runs. */
+  private enqueueTicket(
+    conversationId: string,
+    reason: TaskTicketReason,
+    actorMemberId?: string | null,
+    note?: string | null,
+  ): void {
+    const job = enqueueTicketSync(this.ticketQueue, {
+      reason,
+      conversationId,
+      actorMemberId: actorMemberId ?? null,
+      note: note ?? null,
+    });
+    void job?.catch((error) =>
+      this.logger.warn(
+        { conversationId, error: String(error) },
+        'ticket sync enqueue failed',
+      ),
+    );
   }
 
   /**
@@ -651,9 +708,15 @@ export class ConversationAssignmentService {
         'conversation.status NOT IN (:...inactiveStatuses) AND conversation.deleted_at IS NULL',
         { inactiveStatuses: ['closed', 'archived'] },
       )
+      .leftJoin(
+        PresenceInterval,
+        'presence',
+        'presence.member_id = member.id AND presence.ended_at IS NULL',
+      )
       .select('member.id', 'memberId')
-      .addSelect('COUNT(conversation.id)', 'load')
+      .addSelect('COUNT(DISTINCT conversation.id)', 'load')
       .addSelect('MAX(ca.assigned_at)', 'lastAssignedAt')
+      .addSelect('MAX(presence.state)', 'presenceState')
       .where('member.company_id = :companyId', { companyId })
       .andWhere('member.status = :memberStatus', { memberStatus: 'active' })
       .andWhere('user.deleted_at IS NULL')
@@ -662,12 +725,17 @@ export class ConversationAssignmentService {
         memberId: string;
         load: string | number;
         lastAssignedAt: Date | string | null;
+        presenceState: string | null;
       }>();
 
     return rows.map((row) => ({
       memberId: row.memberId,
       load: Number(row.load),
       lastAssignedAt: row.lastAssignedAt ? new Date(row.lastAssignedAt) : null,
+      presence:
+        row.presenceState === 'available' || row.presenceState === 'away'
+          ? row.presenceState
+          : 'offline',
     }));
   }
 
